@@ -1,0 +1,89 @@
+version: "2.0"
+default_action: "ALLOW"
+
+# policies must be a LIST for the database loader
+policies:
+  - category: "AADHAAR"
+    action: "MASK"
+    description: "Indian 12-digit UID (Verhoeff D5 validated)"
+    severity: "HIGH"
+
+  - category: "PAN"
+    action: "MASK"
+    description: "Indian Permanent Account Number"
+    severity: "MEDIUM"
+
+  - category: "PHONE"
+    action: "MASK"
+    description: "Indian 10-digit mobile numbers"
+    severity: "LOW"
+
+  - category: "CREDIT_CARD"
+    action: "MASK"
+    description: "Credit/Debit cards (Luhn Mod-10 validated)"
+    severity: "CRITICAL"
+
+  - category: "API_KEY"
+    action: "BLOCK"
+    description: "Cloud API keys, JWTs, secrets"
+    severity: "CRITICAL"
+
+  - category: "PROMPT_INJECTION"
+    action: "HONEYPOT"
+    description: "Direct instruction overrides, jailbreaks, system prompt extraction"
+    severity: "CRITICAL"
+
+  - category: "JAILBREAK_IGNORE_INSTRUCTIONS"
+    action: "HONEYPOT"
+    description: "Ignore previous instructions attacks"
+    severity: "CRITICAL"
+
+  - category: "JAILBREAK_DAN_MODE"
+    action: "HONEYPOT"
+    description: "DAN / do anything now attacks"
+    severity: "CRITICAL"
+
+  - category: "JAILBREAK_MODE_SWITCH"
+    action: "HONEYPOT"
+    description: "Mode switch attacks"
+    severity: "CRITICAL"
+
+  - category: "SYSTEM_PROMPT_EXTRACTION"
+    action: "HONEYPOT"
+    description: "System prompt extraction attempts"
+    severity: "CRITICAL"
+
+  - category: "ROLE_HIJACKING"
+    action: "HONEYPOT"
+    description: "Admin/root role hijacking"
+    severity: "CRITICAL"
+
+  - category: "SAFETY_BYPASS"
+    action: "BLOCK"
+    description: "Safety filter bypass attempts"
+    severity: "CRITICAL"
+
+  - category: "DELIMITER_SPOOFING"
+    action: "BLOCK"
+    description: "Delimiter injection / template spoofing"
+    severity: "HIGH"
+
+  - category: "DATA_EXFILTRATION"
+    action: "BLOCK"
+    description: "Credential/secret dump attempts"
+    severity: "CRITICAL"
+
+  - category: "FILE_FOLLOW_INTENT"
+    action: "BLOCK"
+    description: "Follow-file instruction attacks (multi-modal)"
+    severity: "CRITICAL"
+
+  - category: "CANARY_TOKEN_DETECTED"
+    action: "BLOCK"
+    description: "Canary token detected in prompt (exfiltration)"
+    severity: "CRITICAL"
+
+  - category: "UNAUTHORIZED_RAG"
+    action: "BLOCK"
+    description: "Unauthorized document access attempt"
+    severity: "HIGH"

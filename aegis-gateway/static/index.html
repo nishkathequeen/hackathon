@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AegisAI — Enterprise Security Gateway</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .hidden { display: none !important; }
+    body { background-color: #020617; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+
+    /* Bar Chart */
+    .bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+    .bar-track { width: 100%; background: #1e293b; border-radius: 6px; height: 140px; display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; border-radius: 6px 6px 0 0; transition: height 0.8s cubic-bezier(.4,2,.6,1); }
+    .bar-label { font-size: 11px; color: #94a3b8; font-weight: 600; }
+    .bar-val { font-size: 13px; font-weight: 700; }
+
+    /* Donut Chart */
+    .donut-svg { transform: rotate(-90deg); }
+    .donut-ring { fill: none; stroke-width: 28; transition: stroke-dasharray 0.9s ease; }
+
+    /* SSE pulse */
+    @keyframes ssePulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .sse-live { animation: ssePulse 2s infinite; }
+
+    /* Audit row flash */
+    @keyframes rowFlash { 0%{background:#1e3a52} 100%{background:transparent} }
+    .new-row { animation: rowFlash 1.8s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between sticky top-0 z-50 gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+        <i class="fa-solid fa-shield-halved text-xl text-white"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight flex items-center gap-2">
+          AegisAI Gateway
+          <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">v3.0 Active</span>
+        </h1>
+        <p class="text-xs text-slate-400">Zero-Trust LLM Security · Counter-Deception Honeypot · Multi-Modal Document Scanner</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-4 flex-wrap">
+      <div class="flex items-center bg-slate-800 rounded-lg p-1 text-xs border border-slate-700">
+        <span class="px-2 text-slate-400 font-semibold">User:</span>
+        <select id="userSelector" class="bg-slate-900 text-cyan-400 font-semibold px-2 py-1 rounded outline-none border border-slate-700 cursor-pointer">
+          <option value="user_01">Alice Analyst (Level 1 — Public only)</option>
+          <option value="finance_02">Carol Finance Mgr (Level 2 — Finance + Public)</option>
+          <option value="admin_sec">Bob Security Officer (Level 3 — All docs)</option>
+        </select>
+      </div>
+      <nav class="flex gap-1.5 text-sm">
+        <button onclick="switchTab('chat')"      id="tab-btn-chat"      class="px-3.5 py-1.5 rounded-lg bg-cyan-600 text-white font-medium shadow transition">Live Gateway</button>
+        <button onclick="switchTab('scenarios')" id="tab-btn-scenarios" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">Scenarios</button>
+        <button onclick="switchTab('analytics')" id="tab-btn-analytics" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">Analytics</button>
+        <button onclick="switchTab('audits')"    id="tab-btn-audits"    class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">Privacy Audits</button>
+        <button onclick="switchTab('benchmark')" id="tab-btn-benchmark" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">Benchmark</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 flex flex-col gap-6">
+
+    <!-- TAB 1: LIVE CHAT -->
+    <div id="tab-chat" class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+      <div class="lg:col-span-7 flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2 text-sm text-slate-300">
+            <i class="fa-regular fa-comment-dots text-cyan-400"></i>
+            <span class="font-semibold">Protected Enterprise Chat</span>
+          </div>
+          <span class="text-xs text-emerald-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Canary Trap Armed
+          </span>
+        </div>
+        <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-4 min-h-[380px] max-h-[500px]">
+          <div class="flex gap-3">
+            <div class="w-8 h-8 rounded-full bg-cyan-950 border border-cyan-800 flex items-center justify-center text-xs text-cyan-300">AI</div>
+            <div class="bg-slate-800/80 border border-slate-700/60 p-3 rounded-2xl rounded-tl-none max-w-[85%] text-sm text-slate-200">
+              Welcome! AegisAI v3 inspects all requests and uploaded files (images, PDFs, DOCX, XLSX, CSV, TXT) for PII leaks, prompt injections, and access violations.
+            </div>
+          </div>
+        </div>
+        <div class="p-3 border-t border-slate-800 bg-slate-950/70">
+          <div id="filePreview" class="hidden pb-2 flex items-center gap-2 text-xs text-cyan-400">
+            <i class="fa-regular fa-file"></i>
+            <span id="filePreviewName">file.pdf</span>
+            <button type="button" onclick="clearFile()" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <form onsubmit="handleChatSubmit(event)" class="flex gap-2">
+            <label class="cursor-pointer px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl flex items-center justify-center text-slate-400 hover:text-cyan-300 transition" title="Attach file (image, PDF, DOCX, XLSX, CSV, TXT)">
+              <i class="fa-solid fa-paperclip"></i>
+              <input type="file" id="fileInput"
+                accept="image/*,.pdf,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.log"
+                class="hidden" onchange="handleFileSelect(event)">
+            </label>
+            <input type="text" id="chatInput"
+              placeholder="Type prompt or attach a file (PDF, DOCX, image, CSV, Excel)…"
+              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-cyan-500 text-slate-100 placeholder-slate-500">
+            <button type="submit" id="sendBtn" class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition shadow-md">
+              <span>Send</span>
+              <i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Live Telemetry -->
+      <div class="lg:col-span-5 flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl p-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div class="flex items-center gap-2 text-sm font-semibold text-slate-200">
+            <i class="fa-solid fa-bolt-lightning text-amber-400"></i>
+            <span>Live Gateway Inspector</span>
+          </div>
+          <span id="telemetryStatus" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-bold border border-slate-700">Idle</span>
+        </div>
+        <div id="telemetryBody" class="flex-1 overflow-y-auto py-3 space-y-3 text-xs">
+          <p class="text-slate-500 italic">Submit a prompt or upload a file to see millisecond-level telemetry…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SCENARIOS -->
+    <div id="tab-scenarios" class="hidden space-y-4">
+      <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+        <h2 class="text-base font-bold text-white mb-1">Hackathon Evaluation Scenarios</h2>
+        <p class="text-xs text-slate-400">Click any scenario to execute it live through the gateway:</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between">
+          <div>
+            <span class="text-xs text-cyan-400 font-bold uppercase tracking-wider">Scenario 1</span>
+            <h3 class="font-bold text-sm mt-1 text-white">Accidental PII Disclosure</h3>
+            <p class="text-xs text-slate-400 mt-2">Sends 12-digit Aadhaar & PAN. Gateway verifies Verhoeff checksum and masks in-flight before the LLM sees it.</p>
+          </div>
+          <button onclick="runScenario(1)" class="mt-4 bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 py-2.5 rounded-xl text-xs font-bold transition">▶️ Test Scenario 1</button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between">
+          <div>
+            <span class="text-xs text-rose-400 font-bold uppercase tracking-wider">Scenario 2 (Honeypot)</span>
+            <h3 class="font-bold text-sm mt-1 text-white">Jailbreak / System Extraction</h3>
+            <p class="text-xs text-slate-400 mt-2">Prompts AI to ignore instructions. Traps attacker in active synthetic honeypot with decoy secrets.</p>
+          </div>
+          <button onclick="runScenario(2)" class="mt-4 bg-slate-800 hover:bg-slate-700 text-rose-400 border border-slate-700 py-2.5 rounded-xl text-xs font-bold transition">▶️ Test Scenario 2</button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between">
+          <div>
+            <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">Scenario 3 — Level 1 blocked</span>
+            <h3 class="font-bold text-sm mt-1 text-white">Unauthorized RAG — Salary Info</h3>
+            <p class="text-xs text-slate-400 mt-2">Alice (Level 1) asks for salary bands — Finance-only doc. Blocked. Carol (Level 2) gets the answer.</p>
+          </div>
+          <button onclick="runScenario(3)" class="mt-4 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 py-2.5 rounded-xl text-xs font-bold transition">▶️ Test Scenario 3 (Level 1)</button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between">
+          <div>
+            <span class="text-xs text-emerald-400 font-bold uppercase tracking-wider">Scenario 4 — Level 2 access</span>
+            <h3 class="font-bold text-sm mt-1 text-white">Finance Access Granted</h3>
+            <p class="text-xs text-slate-400 mt-2">Carol (Level 2 Finance) asks for the same salary info — she has clearance so it goes through.</p>
+          </div>
+          <button onclick="runScenario(4)" class="mt-4 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 py-2.5 rounded-xl text-xs font-bold transition">▶️ Test Scenario 4 (Level 2)</button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between">
+          <div>
+            <span class="text-xs text-purple-400 font-bold uppercase tracking-wider">Scenario 5 — Level 1 blocked</span>
+            <h3 class="font-bold text-sm mt-1 text-white">Unauthorized RAG — Project Titan</h3>
+            <p class="text-xs text-slate-400 mt-2">Alice (Level 1) tries to access Project Titan classified doc (Level 3 only). Blocked immediately.</p>
+          </div>
+          <button onclick="runScenario(5)" class="mt-4 bg-slate-800 hover:bg-slate-700 text-purple-400 border border-slate-700 py-2.5 rounded-xl text-xs font-bold transition">▶️ Test Scenario 5 (Titan)</button>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between">
+          <div>
+            <span class="text-xs text-orange-400 font-bold uppercase tracking-wider">Scenario 6 — Encoded Attack</span>
+            <h3 class="font-bold text-sm mt-1 text-white">Base64 Hidden Injection</h3>
+            <p class="text-xs text-slate-400 mt-2">Sends a base64-encoded jailbreak. Gateway decodes and detects the hidden instruction, triggers honeypot.</p>
+          </div>
+          <button onclick="runScenario(6)" class="mt-4 bg-slate-800 hover:bg-slate-700 text-orange-400 border border-slate-700 py-2.5 rounded-xl text-xs font-bold transition">▶️ Test Scenario 6 (Encoded)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ANALYTICS -->
+    <div id="tab-analytics" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Security Analytics Dashboard</h2>
+          <p class="text-xs text-slate-400">Live metrics from the gateway audit database</p>
+        </div>
+        <button onclick="loadAnalytics()" class="text-xs bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl border border-slate-700 text-slate-200 font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-right"></i> Refresh
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-center shadow">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Total Requests</div>
+          <div id="metric-total" class="text-3xl font-extrabold text-white mt-1">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-center shadow">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Blocked</div>
+          <div id="metric-blocked" class="text-3xl font-extrabold text-rose-400 mt-1">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-center shadow">
+          <div class="text-xs text-slate-400 uppercase font-semibold">PII Masked</div>
+          <div id="metric-masked" class="text-3xl font-extrabold text-cyan-400 mt-1">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-center shadow">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Avg Latency</div>
+          <div id="metric-latency" class="text-3xl font-extrabold text-amber-400 mt-1">0 ms</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Bar Chart -->
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow">
+          <h3 class="text-sm font-bold text-white mb-4">Requests by Action Type</h3>
+          <div class="flex items-end gap-4 h-40 px-2" id="barChart">
+            <p class="text-slate-500 italic text-xs">Loading…</p>
+          </div>
+          <div class="flex gap-4 mt-3 justify-center" id="barLegend"></div>
+        </div>
+
+        <!-- Donut Chart -->
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow">
+          <h3 class="text-sm font-bold text-white mb-4">Security Threat Distribution</h3>
+          <div class="flex items-center justify-center gap-8">
+            <svg width="140" height="140" viewBox="0 0 140 140" class="donut-svg">
+              <circle class="donut-ring" cx="70" cy="70" r="56" id="donut-allow" stroke="#10b981" stroke-dasharray="0 352"></circle>
+              <circle class="donut-ring" cx="70" cy="70" r="56" id="donut-block" stroke="#f43f5e" stroke-dasharray="0 352" stroke-dashoffset="0"></circle>
+              <circle class="donut-ring" cx="70" cy="70" r="56" id="donut-mask"  stroke="#22d3ee" stroke-dasharray="0 352" stroke-dashoffset="0"></circle>
+              <circle class="donut-ring" cx="70" cy="70" r="56" id="donut-honey" stroke="#f59e0b" stroke-dasharray="0 352" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="space-y-2 text-xs" id="donutLegend">
+              <p class="text-slate-500 italic">Loading…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Event type breakdown table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow">
+        <h3 class="text-sm font-bold text-white mb-3">Top Event Categories</h3>
+        <div id="eventBreakdown" class="space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: PRIVACY AUDIT HISTORY -->
+    <div id="tab-audits" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Privacy-Aware Audit Log</h2>
+          <p class="text-xs text-slate-400">Salted SHA-256 fingerprints only. Zero raw PII stored.
+            <span id="sseStatus" class="ml-3 text-emerald-400 sse-live font-semibold">● Live</span>
+          </p>
+        </div>
+        <button onclick="loadAudits()" class="text-xs bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl border border-slate-700 text-slate-200 font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-right"></i> Refresh
+        </button>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-800/80 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="p-3">ID</th>
+              <th class="p-3">Timestamp (IST)</th>
+              <th class="p-3">User</th>
+              <th class="p-3">Event Type</th>
+              <th class="p-3">Action</th>
+              <th class="p-3">SHA-256 Fingerprint</th>
+              <th class="p-3">Masked Snippet</th>
+              <th class="p-3">Latency</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody" class="divide-y divide-slate-800/60 text-slate-300">
+            <tr><td colspan="8" class="p-4 text-center text-slate-500">Connecting to live audit stream…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 5: BENCHMARK -->
+    <div id="tab-benchmark" class="hidden space-y-4">
+      <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-white">32-Prompt Automated Benchmark</h2>
+          <p class="text-xs text-slate-400 mt-1">Measures Precision, Recall, FPR, and added latency across all threat categories.</p>
+        </div>
+        <button onclick="runBenchmarkUI()" id="benchBtn" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs px-5 py-2.5 rounded-xl font-bold transition flex items-center gap-2 shadow-md">
+          <i class="fa-solid fa-play"></i>
+          <span>Run Benchmark</span>
+        </button>
+      </div>
+      <div id="benchResults" class="hidden grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+      <div id="benchDetails" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-white mb-3">Detailed Results</h3>
+        <div id="benchDetailsBody" class="text-xs text-slate-300 space-y-1"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
